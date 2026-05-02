@@ -17,7 +17,7 @@ class BooksPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // TODO Q: Cambiar a filteredBooksProvider para que el filtro funcione
-    final booksAsync = ref.watch(booksStreamProvider);
+    final booksAsync = ref.watch(filteredBooksProvider);
     // TODO R: Obtener availableCountProvider para el subtítulo
 
     return Scaffold(
@@ -26,7 +26,8 @@ class BooksPage extends ConsumerWidget {
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('BiblioTrack 📚', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('BiblioTrack 📚',
+                style: TextStyle(fontWeight: FontWeight.bold)),
             // TODO R: Mostrar "N disponibles" usando availableCountProvider
             Text('Mi biblioteca personal', style: TextStyle(fontSize: 12)),
           ],
@@ -51,7 +52,8 @@ class BooksPage extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline, color: Colors.red, size: 48),
+                    const Icon(Icons.error_outline,
+                        color: Colors.red, size: 48),
                     const SizedBox(height: 8),
                     Text('Error: $e'),
                     TextButton(
@@ -70,7 +72,8 @@ class BooksPage extends ConsumerWidget {
                       children: [
                         Icon(Icons.menu_book, size: 64, color: Colors.grey),
                         SizedBox(height: 12),
-                        Text('No hay libros aún.\nAgrega el primero con el botón +',
+                        Text(
+                            'No hay libros aún.\nAgrega el primero con el botón +',
                             textAlign: TextAlign.center),
                       ],
                     ),
@@ -127,7 +130,8 @@ class LoansPage extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.check_circle_outline, size: 64, color: Colors.green),
+                  Icon(Icons.check_circle_outline,
+                      size: 64, color: Colors.green),
                   SizedBox(height: 12),
                   Text('No hay préstamos activos 🎉'),
                 ],
@@ -143,9 +147,8 @@ class LoansPage extends ConsumerWidget {
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: loan.isOverdue
-                        ? Colors.red
-                        : const Color(0xFF2C4A7C),
+                    backgroundColor:
+                        loan.isOverdue ? Colors.red : const Color(0xFF2C4A7C),
                     child: const Icon(Icons.person, color: Colors.white),
                   ),
                   title: Text(loan.borrower,
@@ -155,7 +158,9 @@ class LoansPage extends ConsumerWidget {
                   ),
                   trailing: TextButton(
                     onPressed: () {
-                      // TODO S: Llamar loansControllerProvider.notifier.returnBook(loan.id, loan.bookId)
+                      ref
+                          .read(loansControllerProvider.notifier)
+                          .returnBook(loan.id, loan.bookId);
                     },
                     child: const Text('Devolver'),
                   ),
@@ -165,6 +170,107 @@ class LoansPage extends ConsumerWidget {
           );
         },
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showDialog(
+          context: context,
+          builder: (_) => const AddLoanDialog(),
+        ),
+        backgroundColor: const Color(0xFF2C4A7C),
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('Nuevo préstamo'),
+      ),
+    );
+  }
+}
+
+class AddLoanDialog extends ConsumerStatefulWidget {
+  const AddLoanDialog({super.key});
+
+  @override
+  ConsumerState<AddLoanDialog> createState() => _AddLoanDialogState();
+}
+
+class _AddLoanDialogState extends ConsumerState<AddLoanDialog> {
+  final _borrowerCtrl = TextEditingController();
+  final _bookIdCtrl = TextEditingController();
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _borrowerCtrl.dispose();
+    _bookIdCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Registrar préstamo'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _bookIdCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'ID del libro *'),
+            ),
+            TextField(
+              controller: _borrowerCtrl,
+              decoration:
+                  const InputDecoration(labelText: 'Nombre del prestatario *'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          onPressed: _loading
+              ? null
+              : () async {
+                  final bookId = int.tryParse(_bookIdCtrl.text.trim());
+                  if (bookId == null || _borrowerCtrl.text.trim().isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Completa todos los campos'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                    return;
+                  }
+                  setState(() => _loading = true);
+                  try {
+                    await ref.read(loansControllerProvider.notifier).createLoan(
+                          bookId,
+                          _borrowerCtrl.text.trim(),
+                          null,
+                        );
+                    if (context.mounted) Navigator.pop(context);
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                            content: Text('Error: $e'),
+                            backgroundColor: Colors.red),
+                      );
+                    }
+                  } finally {
+                    if (mounted) setState(() => _loading = false);
+                  }
+                },
+          child: _loading
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Registrar'),
+        ),
+      ],
     );
   }
 }

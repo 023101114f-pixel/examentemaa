@@ -8,6 +8,8 @@
 //
 import 'package:bibliotrack/core/database/app_database.dart';
 import 'package:bibliotrack/features/books/domain/entities/book_entity.dart';
+import 'package:bibliotrack/features/books/presentation/controllers/books_controller.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,31 +22,40 @@ BookEntity _book({
   int year = 1967,
   String genre = 'Ficción',
   bool available = true,
-}) => BookEntity(
-  id: id, title: title, author: author, year: year,
-  genre: genre, available: available,
-  addedAt: DateTime(2024, 1, 15),
-);
+}) =>
+    BookEntity(
+      id: id,
+      title: title,
+      author: author,
+      year: year,
+      genre: genre,
+      available: available,
+      addedAt: DateTime(2024, 1, 15),
+    );
 
 LoanEntity _loan({
-  int id = 1, int bookId = 1,
+  int id = 1,
+  int bookId = 1,
   String borrower = 'Ana Torres',
   String status = 'active',
   DateTime? dueDate,
   DateTime? returnDate,
-}) => LoanEntity(
-  id: id, bookId: bookId, borrower: borrower,
-  loanDate: DateTime(2024, 3, 1),
-  dueDate: dueDate, returnDate: returnDate, status: status,
-);
+}) =>
+    LoanEntity(
+      id: id,
+      bookId: bookId,
+      borrower: borrower,
+      loanDate: DateTime(2024, 3, 1),
+      dueDate: dueDate,
+      returnDate: returnDate,
+      status: status,
+    );
 
 void main() {
-
   // ═══════════════════════════════════════════════════════
   // GRUPO 1 — BookEntity: reglas de negocio
   // ═══════════════════════════════════════════════════════
   group('BookEntity — reglas de negocio', () {
-
     test('isClassic: libro de 1967 debe ser clásico', () {
       expect(_book(year: 1967).isClassic, isTrue);
     });
@@ -65,13 +76,12 @@ void main() {
       expect(_book(year: 1967).yearLabel, equals('Año: 1967'));
     });
   });
-
   // ═══════════════════════════════════════════════════════
   // GRUPO 2 — LoanEntity: reglas de negocio
   // ═══════════════════════════════════════════════════════
   group('LoanEntity — reglas de negocio', () {
-
-    test('isOverdue: préstamo con dueDate pasado y status active = vencido', () {
+    test('isOverdue: préstamo con dueDate pasado y status active = vencido',
+        () {
       final loan = _loan(
         dueDate: DateTime.now().subtract(const Duration(days: 3)),
         status: 'active',
@@ -96,7 +106,6 @@ void main() {
       expect(_loan().isReturned, isFalse);
     });
   });
-
   // ═══════════════════════════════════════════════════════
   // GRUPO 3 — Drift in-memory: BooksDao CRUD
   // ═══════════════════════════════════════════════════════
@@ -128,7 +137,7 @@ void main() {
       final book = (await db.booksDao.getAllBooks()).first;
       final updated = await db.booksDao.updateBook(
         book.id,
-        BooksCompanion(title: const Value('Título Actualizado')),
+        const BooksCompanion(title: Value('Título Actualizado')),
       );
       expect(updated, isTrue);
       final after = await db.booksDao.getAllBooks();
@@ -162,10 +171,13 @@ void main() {
 
     test('watchAvailableBooks: stream solo emite libros disponibles', () async {
       await db.booksDao.insertBook(BooksCompanion.insert(
-        title: 'Libro A', author: 'Autor', addedAt: DateTime.now().millisecondsSinceEpoch,
+        title: 'Libro A',
+        author: 'Autor',
+        addedAt: DateTime.now().millisecondsSinceEpoch,
       ));
       await db.booksDao.insertBook(BooksCompanion.insert(
-        title: 'Libro B', author: 'Autor',
+        title: 'Libro B',
+        author: 'Autor',
         available: const Value(false),
         addedAt: DateTime.now().millisecondsSinceEpoch,
       ));
@@ -174,7 +186,6 @@ void main() {
       expect(available.first.title, equals('Libro A'));
     });
   });
-
   // ═══════════════════════════════════════════════════════
   // GRUPO 4 — Drift in-memory: LoansDao
   // ═══════════════════════════════════════════════════════
@@ -186,12 +197,13 @@ void main() {
 
     test('INSERT préstamo y obtener activos', () async {
       await db.booksDao.insertBook(BooksCompanion.insert(
-        title: 'Libro Prestado', author: 'Autor',
+        title: 'Libro Prestado',
+        author: 'Autor',
         addedAt: DateTime.now().millisecondsSinceEpoch,
       ));
       final book = (await db.booksDao.getAllBooks()).first;
       await db.loansDao.insertLoan(LoansCompanion.insert(
-        bookId:   book.id,
+        bookId: book.id,
         borrower: 'Carlos Quispe',
         loanDate: DateTime.now().millisecondsSinceEpoch,
       ));
@@ -200,20 +212,24 @@ void main() {
       expect(active.first.borrower, equals('Carlos Quispe'));
     });
 
-    test('returnLoan: status cambia a "returned" y returnDate no es null', () async {
+    test('returnLoan: status cambia a "returned" y returnDate no es null',
+        () async {
       await db.booksDao.insertBook(BooksCompanion.insert(
-        title: 'L', author: 'A', addedAt: DateTime.now().millisecondsSinceEpoch,
+        title: 'L',
+        author: 'A',
+        addedAt: DateTime.now().millisecondsSinceEpoch,
       ));
       final book = (await db.booksDao.getAllBooks()).first;
       await db.loansDao.insertLoan(LoansCompanion.insert(
-        bookId: book.id, borrower: 'Test',
+        bookId: book.id,
+        borrower: 'Test',
         loanDate: DateTime.now().millisecondsSinceEpoch,
       ));
       final loan = (await db.loansDao.getActiveLoans()).first;
       await db.loansDao.returnLoan(loan.id);
       final loans = await db.loansDao.watchAllLoans().first;
       expect(loans.first.status, equals('returned'));
-      expect(loans.first.returnDate, isNotNull); // ← falla si ERROR 7 no fue corregido
+      expect(loans.first.returnDate, isNotNull);
     });
   });
 

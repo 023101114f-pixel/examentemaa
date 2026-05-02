@@ -23,8 +23,8 @@ class Books extends Table {
   TextColumn get isbn => text().nullable()();
   IntColumn get year => integer().withDefault(const Constant(2000))();
   TextColumn get genre => text().withDefault(const Constant('General'))();
-  BoolColumn get available => boolean().withDefault(
-      const Constant(true))(); // ❌ ERROR 1: falta llamada ()() al final
+  BoolColumn get available => boolean().withDefault(const Constant(
+      true))(); //✅ ERROR 1 corregido : ya fue esta realizada con la  llamada ()() al final
   IntColumn get addedAt => integer().named('added_at')();
 }
 
@@ -60,7 +60,7 @@ class BooksDao extends DatabaseAccessor<AppDatabase> with _$BooksDaoMixin {
   Stream<List<Book>> watchAvailableBooks() =>
       (select(books)..where((b) => b.available.equals(true))).watch();
 
-  // ❌ ERROR 3: este método tiene un bug lógico — devuelve todos los libros
+  //✅  ERROR 3: este método tiene un bug lógico — devuelve todos los libros
   // aunque se pide filtrar por género. Corregirlo.
   // Error corregido: se agregó el filtro .where((b) => b.genre.equals(genre))
   Future<List<Book>> getByGenre(String genre) =>
@@ -69,7 +69,7 @@ class BooksDao extends DatabaseAccessor<AppDatabase> with _$BooksDaoMixin {
   // ✅ COMPLETO — insertar libro
   Future<int> insertBook(BooksCompanion book) => into(books).insert(book);
 
-  // ❌ ERROR 4: updateBook está incompleto — no actualiza nada realmente.
+  // ✅  ERROR 4: updateBook está incompleto — no actualiza nada realmente.
   // Debe recibir un BooksCompanion y usar update() correctamente.
   // Error corregido: se agregó el return rows > 0 para indicar si se actualizó algún registro.
   Future<bool> updateBook(int id, BooksCompanion data) async {
@@ -85,7 +85,7 @@ class BooksDao extends DatabaseAccessor<AppDatabase> with _$BooksDaoMixin {
         .write(BooksCompanion(available: Value(available)));
   }
 
-  // ❌ ERROR 5: deleteBook no está implementado — lanza excepción.
+  // ✅ ERROR 5: deleteBook no está implementado — lanza excepción.
   // error corregido: se implementó usando delete() con el filtro por id y se devuelve el número de filas eliminadas.
   Future<int> deleteBook(int id) {
     return (delete(books)..where((b) => b.id.equals(id))).go();
@@ -106,7 +106,7 @@ class LoansDao extends DatabaseAccessor<AppDatabase> with _$LoansDaoMixin {
   Future<List<Loan>> getActiveLoans() =>
       (select(loans)..where((l) => l.status.equals('active'))).get();
 
-  // ❌ ERROR 6: getLoansByBook filtra por status en lugar de bookId.
+  // ✅ ERROR 6: getLoansByBook filtra por status en lugar de bookId.
   // Error corregido: se cambió el filtro a .where((l) => l.bookId.equals(bookId))
   Future<List<Loan>> getLoansByBook(int bookId) =>
       (select(loans)..where((l) => l.bookId.equals(bookId))).get(); // BUG
@@ -114,7 +114,7 @@ class LoansDao extends DatabaseAccessor<AppDatabase> with _$LoansDaoMixin {
   // ✅ COMPLETO — registrar préstamo
   Future<int> insertLoan(LoansCompanion loan) => into(loans).insert(loan);
 
-  // ❌ ERROR 7: returnLoan debe cambiar status a 'returned' Y guardar returnDate,
+  // ✅ ERROR 7: returnLoan debe cambiar status a 'returned' Y guardar returnDate,
   // pero solo cambia el status. Completar.
   // Error corregido: se agregó returnDate con la fecha actual en milisegundos.
   Future<void> returnLoan(int loanId) async {

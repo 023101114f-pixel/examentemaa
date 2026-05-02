@@ -1,6 +1,6 @@
 {
-    "name": "examen_tema",
-    "short_name": "examen_tema",
+    "name": "bibliotrack",
+    "short_name": "bibliotrack",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

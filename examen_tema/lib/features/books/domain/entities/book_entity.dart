@@ -2,18 +2,18 @@
 //
 // ══════════════════════════════════════════════════════
 //  ⚠️  IMPLEMENTACIÓN INCOMPLETA
-//      Completa los métodos marcados con // TODO
+//      Completa los métodos marcados con // TODO COMPLETADO
 // ══════════════════════════════════════════════════════
 import 'package:equatable/equatable.dart';
 
 class BookEntity extends Equatable {
-  final int    id;
+  final int id;
   final String title;
   final String author;
   final String? isbn;
-  final int    year;
+  final int year;
   final String genre;
-  final bool   available;
+  final bool available;
   final DateTime addedAt;
 
   const BookEntity({
@@ -30,25 +30,22 @@ class BookEntity extends Equatable {
   // ── Reglas de negocio ──────────────────────────────
 
   /// TODO A: Retorna true si el libro fue publicado hace más de 50 años.
-  /// Pista: usar DateTime.now().year - year > 50
+  /// COMPLETADO
   bool get isClassic {
-    // TODO: implementar
-    throw UnimplementedError();
+    return (DateTime.now().year - year) > 50;
   }
 
-  /// TODO B: Retorna una etiqueta de estado:
+  /// TODO B COPLETADO : Retorna una etiqueta de estado:
   ///   - available == true  → "Disponible"
   ///   - available == false → "Prestado"
   String get statusLabel {
-    // TODO: implementar
-    throw UnimplementedError();
+    return available ? "Disponible" : "Prestado";
   }
 
-  /// TODO C: Retorna el año como String con prefijo "Año: "
+  /// TODO CCOMPLETADO : Retorna el año como String con prefijo "Año: "
   /// Ejemplo: "Año: 1984"
   String get yearLabel {
-    // TODO: implementar
-    throw UnimplementedError();
+    return "Año: $year";
   }
 
   @override
@@ -60,13 +57,13 @@ class BookEntity extends Equatable {
 // LoanEntity — entidad de préstamo
 // ─────────────────────────────────────────────────────
 class LoanEntity extends Equatable {
-  final int      id;
-  final int      bookId;
-  final String   borrower;
+  final int id;
+  final int bookId;
+  final String borrower;
   final DateTime loanDate;
   final DateTime? dueDate;
   final DateTime? returnDate;
-  final String   status; // 'active' | 'returned' | 'overdue'
+  final String status; // 'active' | 'returned' | 'overdue'
 
   const LoanEntity({
     required this.id,
@@ -80,17 +77,17 @@ class LoanEntity extends Equatable {
 
   // ── Reglas de negocio ──────────────────────────────
 
-  /// TODO D: Retorna true si el préstamo está activo Y la fecha de devolución
+  /// TODO D COMPLETADO : Retorna true si el préstamo está activo Y la fecha de devolución
   /// esperada (dueDate) es anterior a hoy (está vencido).
   bool get isOverdue {
-    // TODO: implementar
-    throw UnimplementedError();
+    return status == 'active' &&
+        dueDate != null &&
+        dueDate!.isBefore(DateTime.now());
   }
 
-  /// TODO E: Retorna true si el préstamo ya fue devuelto (returnDate != null).
+  /// TODO E COMPLETADO : Retorna true si el préstamo ya fue devuelto (returnDate != null).
   bool get isReturned {
-    // TODO: implementar
-    throw UnimplementedError();
+    return returnDate != null;
   }
 
   @override
